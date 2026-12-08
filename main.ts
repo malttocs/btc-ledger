@@ -3,10 +3,10 @@
 //
 // Strategy (blends the two consultants' advice):
 // - Per asset, a fast EMA (4 bars / 1h) and a slow EMA (12 bars / 3h) on closes.
-// - Buy 20% when the fast EMA is above the slow EMA AND the 4-bar return clears the 0.6%
-//   round-trip fee AND the candle closed up, and the asset is not held. Scale to 40% when the
+// - Buy 20% when the fast EMA is above the slow EMA AND the 4-bar return is over 2.0%
+//   AND the candle closed up, and the asset is not held. Scale to 40% when the
 //   trend is strong (fast more than 1% above slow).
-// - Sell 100% when the fast EMA drops below the slow EMA, or when the close falls 2% below the
+// - Sell 100% when the fast EMA drops below the slow EMA, or when the close falls 3% below the
 //   peak since entry (trailing stop, protects the drawdown term of the score).
 // - If no trade has filled by step 250, force a 20% buy on the asset with the best 4-bar return,
 //   so the entry clears the 1-trade bar. No new entries after step 280 (orders on the last step
@@ -139,7 +139,9 @@ function decide(line: string): { action: string; pct?: number } {
   // No new entries after step 280: an order that late never fills.
   if (stepCount > NO_ENTRY_AFTER_STEP) return HOLD;
 
-  // Buy: uptrend confirmed and the 4-bar move clears the round-trip fee.
+  // Buy: uptrend confirmed and the 4-bar move clears the fee hurdle. The 2.0% hurdle was
+  // picked on the practice window: it cut trades to 6 and fees to 0.005 BTC while keeping
+  // the score at 1.019 BTC (hurdles 1.5-2.5% all scored 0.999-1.019, a broad plateau).
   const uptrend = emaFast > emaSlow;
   const clearsFee = ret4 !== null && ret4 > FEE_HURDLE;
   if (uptrend && clearsFee && green) {
